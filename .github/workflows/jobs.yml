@@ -14,4 +14,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python fetch_jobs.py
+      - run: python find_jobs.py
