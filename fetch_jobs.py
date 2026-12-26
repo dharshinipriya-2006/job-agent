@@ -11,7 +11,7 @@ for company in COMPANIES:
     response = requests.get(url, timeout=10)
     if not response.ok:
         print(f"Skipping {company}: error {response.status_code}")
-        continue
+        continue 
 
     count = 0
     for job in response.json()["jobs"]:
