@@ -4,32 +4,39 @@ import re
 
 import requests
 
-url = "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs"
-response = requests.get(url, timeout=10)
-response.raise_for_status()
-
 seen = []
 if os.path.exists("seen.json"):
     with open("seen.json") as f:
         seen = json.load(f)
 
-matching = 0
 new_jobs = []
 
-for job in response.json()["jobs"]:
-    title = job["title"]
-    place = job["location"]["name"]
-    link = job["absolute_url"]
+for page in range(1, 4):
+    response = requests.get(
+        f"https://api.adzuna.com/v1/api/jobs/in/search/{page}",
+        params={
+            "app_id": os.environ["ADZUNA_APP_ID"],
+            "app_key": os.environ["ADZUNA_APP_KEY"],
+            "what_or": "intern internship developer engineer",
+            "max_days_old": 3,
+            "sort_by": "date",
+            "results_per_page": 50,
+        },
+        timeout=20,
+    )
+    if not response.ok:
+        raise SystemExit(f"Adzuna error {response.status_code}")
 
-    wanted = re.search(r"\b(intern|internship|engineer|developer)\b", title, re.I)
-    too_senior = re.search(r"\b(senior|staff|principal|lead|manager|director)\b", title, re.I)
-
-    if wanted and not too_senior and "india" in place.lower():
-        matching += 1
-        if link not in seen:
-            seen.append(link)
-            new_jobs.append(f"- [{title}]({link}) ({place})")
-            print(f"NEW: {title} | {place}\n{link}\n")
+    for job in response.json()["results"]:
+        title = job["title"]
+        key = str(job["id"])
+        if re.search(r"\b(senior|sr|staff|principal|lead|manager|director)\b", title, re.I):
+            continue
+        if key not in seen:
+            seen.append(key)
+            company = job.get("company", {}).get("display_name", "Unknown")
+            place = job.get("location", {}).get("display_name", "India")
+            new_jobs.append(f"- **{company}**: [{title}]({job['redirect_url']}) ({place})")
 
 if new_jobs:
     with open("new_jobs.md", "w") as f:
@@ -39,4 +46,4 @@ if new_jobs:
 with open("seen.json", "w") as f:
     json.dump(seen, f, indent=2)
 
-print(f"{matching} matching jobs, {len(new_jobs)} new")
+print(f"{len(new_jobs)} new jobs")
