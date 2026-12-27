@@ -3,7 +3,7 @@ name: Fetch jobs
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 3 * * *"    # 9:00 AM India time
+    - cron: "30 3 * * *"
 
 permissions:
   contents: write
@@ -18,7 +18,8 @@ jobs:
           python-version: "3.12"
       - run: pip install requests
       - run: python find_jobs.py
-      - run: |
+      - name: Save seen jobs
+        run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add seen.json
