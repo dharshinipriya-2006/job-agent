@@ -3,7 +3,7 @@ name: Fetch jobs
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 3 * * *"
+    - cron: "30 3 * * *"    # 9:00 AM India time
 
 permissions:
   contents: write
@@ -19,6 +19,9 @@ jobs:
           python-version: "3.12"
       - run: pip install requests
       - run: python find_jobs.py
+        env:
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
       - name: Send alert
         env:
           GH_TOKEN: ${{ github.token }}
